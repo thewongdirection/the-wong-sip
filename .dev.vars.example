@@ -1,0 +1,14 @@
+# Copy to .dev.vars for local `wrangler pages dev`. Never commit .dev.vars.
+# In production, set these as encrypted secrets / variables in Cloudflare Pages.
+
+# Telnyx API key (secret). Used only by the server function to mint calling tokens.
+TELNYX_API_KEY=
+# ID of the Telnyx telephony credential the browser logs in as.
+TELNYX_CREDENTIAL_ID=
+
+# Cloudflare Access team domain, e.g. yourteam.cloudflareaccess.com
+CF_ACCESS_TEAM_DOMAIN=
+# Application Audience (AUD) tag of the Cloudflare Access application.
+CF_ACCESS_AUD=
+# Comma-separated email addresses allowed to get a calling token.
+ALLOWED_EMAILS=

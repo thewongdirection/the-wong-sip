@@ -1,0 +1,5 @@
+# Cloudflare Pages project settings. Secrets are set in the Cloudflare dashboard
+# (or with `wrangler pages secret put`), never in this file.
+name = "the-wong-sip"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
