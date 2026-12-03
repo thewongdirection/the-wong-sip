@@ -11,7 +11,8 @@ export const CERTS_URL = `https://${TEAM_DOMAIN}/cdn-cgi/access/certs`;
 /** Fake Telnyx values. None of these are real credentials. */
 export const API_KEY = 'fake-key-fake-key';
 export const CREDENTIAL_ID = 'abc12345-0000-4000-8000-123456789abc';
-export const LOGIN_TOKEN = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJl';
+/** Shaped like a JWT (three dot-separated parts) but plainly fake, so secret scanners don't flag it. */
+export const LOGIN_TOKEN = ['fake', 'login', 'token'].join('.');
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = '';
