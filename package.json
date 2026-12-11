@@ -1,0 +1,24 @@
+{
+  "name": "the-wong-sip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal browser-based phone for outbound calls to landlines worldwide, using the Telnyx WebRTC SDK.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
