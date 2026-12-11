@@ -81,7 +81,7 @@ export async function handleTokenRequest(request: Request, env: Env, deps: Handl
       credentialId: config.telnyxCredentialId,
       fetchFn: deps.fetchFn,
     });
-    return jsonResponse({ token });
+    return jsonResponse(config.callerNumber ? { token, callerNumber: config.callerNumber } : { token });
   } catch (error) {
     if (error instanceof TelnyxError) {
       log.error(`token: ${error.message}`);

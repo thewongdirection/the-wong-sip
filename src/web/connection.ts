@@ -1,9 +1,9 @@
-/** Turns a /api/token response into a short message for the page. */
+/** Fetches a calling token from /api/token and explains failures in plain words. */
+import { isE164 } from '../shared/e164';
 
-export interface ConnectionResult {
-  ok: boolean;
-  message: string;
-}
+export type TokenResult =
+  | { ok: true; token: string; callerNumber?: string }
+  | { ok: false; message: string };
 
 const SIGNED_OUT = 'Not signed in. Reload the page to sign in again.';
 
@@ -15,18 +15,20 @@ const STATUS_MESSAGES: Record<number, string> = {
   503: 'The sign-in check is unavailable right now. Try again in a minute.',
 };
 
-export function describeTokenResponse(status: number, body: unknown): ConnectionResult {
+export function describeTokenResponse(status: number, body: unknown): TokenResult {
   if (status === 200) {
-    const token = (body as { token?: unknown } | null)?.token;
-    if (typeof token === 'string' && token.length > 0) {
-      return { ok: true, message: 'Connected: a calling token was issued.' };
+    const { token, callerNumber } = (body ?? {}) as { token?: unknown; callerNumber?: unknown };
+    if (typeof token !== 'string' || token.length === 0) {
+      return { ok: false, message: 'The server replied without a calling token.' };
     }
-    return { ok: false, message: 'The server replied without a calling token.' };
+    return typeof callerNumber === 'string' && isE164(callerNumber)
+      ? { ok: true, token, callerNumber }
+      : { ok: true, token };
   }
   return { ok: false, message: STATUS_MESSAGES[status] ?? `Unexpected reply from the server (${status}).` };
 }
 
-export async function checkConnection(fetchFn: typeof fetch = fetch): Promise<ConnectionResult> {
+export async function requestToken(fetchFn: typeof fetch = fetch): Promise<TokenResult> {
   try {
     // An expired Access session answers with a redirect to the sign-in page;
     // 'manual' surfaces it as an opaque redirect instead of following it.

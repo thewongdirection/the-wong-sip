@@ -51,6 +51,34 @@ describe('readConfig', () => {
   );
 });
 
+describe('readConfig caller number', () => {
+  const full = {
+    TELNYX_API_KEY: 'key',
+    TELNYX_CREDENTIAL_ID: 'cred',
+    CF_ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com',
+    CF_ACCESS_AUD: 'aud',
+    ALLOWED_EMAILS: 'me@example.com',
+  };
+
+  it('is optional', () => {
+    const result = readConfig(full);
+    expect(result.ok && result.config.callerNumber).toBeUndefined();
+    const blank = readConfig({ ...full, TELNYX_CALLER_NUMBER: '  ' });
+    expect(blank.ok && blank.config.callerNumber).toBeUndefined();
+  });
+
+  it.each([' +65 3123 4567 ', '+65-3123-4567', '0065 3123 4567'])('accepts %j as +6531234567', (value) => {
+    const result = readConfig({ ...full, TELNYX_CALLER_NUMBER: value });
+    expect(result.ok && result.config.callerNumber).toBe('+6531234567');
+  });
+
+  it.each(['6531234567', '+0123456789', '+65 31', 'my number'])('rejects %j', (value) => {
+    const result = readConfig({ ...full, TELNYX_CALLER_NUMBER: value });
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.missing.join()).toContain('TELNYX_CALLER_NUMBER');
+  });
+});
+
 describe('normalizeTeamDomain', () => {
   it('strips the scheme and trailing slashes and lower-cases', () => {
     expect(normalizeTeamDomain(' HTTPS://Team.CloudflareAccess.com/ ')).toBe('team.cloudflareaccess.com');

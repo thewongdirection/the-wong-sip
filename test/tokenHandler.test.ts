@@ -72,6 +72,13 @@ describe('handleTokenRequest', () => {
     expect(await response.json()).toEqual({ token: LOGIN_TOKEN });
   });
 
+  it('includes the caller number when one is set', async () => {
+    const fetchFn = makeFetch(() => new Response(LOGIN_TOKEN, { status: 201 }));
+    const env = { ...ENV, TELNYX_CALLER_NUMBER: '+65 3123 4567' };
+    const response = await handleTokenRequest(await signedRequest(), env, { fetchFn, now: NOW_MS, log: makeLog() });
+    expect(await response.json()).toEqual({ token: LOGIN_TOKEN, callerNumber: '+6531234567' });
+  });
+
   it.each(['GET', 'PUT', 'DELETE'])('rejects %s with 405', async (method) => {
     const request = new Request(TOKEN_URL, { method });
     const response = await handleTokenRequest(request, ENV, { log: makeLog() });
