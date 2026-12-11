@@ -4,6 +4,7 @@
  * All values come from Cloudflare Pages environment variables / secrets.
  * Nothing here is ever sent to the browser.
  */
+import { normalizePhoneNumber } from '../shared/e164';
 import { TEAM_DOMAIN_PATTERN } from './accessAuth';
 
 export interface Env {
@@ -12,6 +13,8 @@ export interface Env {
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
   ALLOWED_EMAILS?: string;
+  /** Optional caller ID for outbound calls, in +E.164 form (spaces and dashes allowed). */
+  TELNYX_CALLER_NUMBER?: string;
 }
 
 export interface Config {
@@ -20,6 +23,7 @@ export interface Config {
   accessTeamDomain: string;
   accessAud: string;
   allowedEmails: ReadonlySet<string>;
+  callerNumber?: string;
 }
 
 export type ConfigResult =
@@ -63,9 +67,19 @@ export function readConfig(env: Env): ConfigResult {
   const allowedEmails = parseEmailList(env.ALLOWED_EMAILS);
   if (allowedEmails.size === 0) missing.push('ALLOWED_EMAILS');
 
+  // Optional, but a value that isn't a valid number stops the function, so a
+  // typo doesn't silently send calls with no or the wrong caller ID.
+  let callerNumber: string | undefined;
+  const rawCaller = env.TELNYX_CALLER_NUMBER?.trim() ?? '';
+  if (rawCaller !== '') {
+    const parsed = normalizePhoneNumber(rawCaller);
+    if (parsed.ok) callerNumber = parsed.e164;
+    else missing.push('TELNYX_CALLER_NUMBER (not in +E.164 form)');
+  }
+
   if (missing.length > 0) return { ok: false, missing };
   return {
     ok: true,
-    config: { telnyxApiKey, telnyxCredentialId, accessTeamDomain, accessAud, allowedEmails },
+    config: { telnyxApiKey, telnyxCredentialId, accessTeamDomain, accessAud, allowedEmails, callerNumber },
   };
 }

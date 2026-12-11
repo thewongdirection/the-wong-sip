@@ -2,7 +2,7 @@
 
 A personal, browser-based phone for calling landlines anywhere in the world over your internet connection, the way Skype Out used to work. It runs as a web page you open on any device, using the [Telnyx WebRTC SDK](https://developers.telnyx.com/docs/development/webrtc/js-sdk).
 
-> **Status: step 1 of the build plan.** The page checks sign-in and the token service. Calling comes in step 3.
+> **Status: dial pad and outbound calls.** Sign in, type a number with its country code and press Call. Contacts, history and the installable app come next.
 
 ## How it works
 
@@ -18,8 +18,12 @@ Telnyx WebRTC ──► phone network ──► landline
 ```
 
 - **Front end** (`index.html`, `src/web/`): TypeScript + Vite, no framework.
+  - `phone.ts` holds the calling logic (log in, one call at a time, mute, keypad tones) behind a small interface, so it is unit-tested without a browser.
+  - `telnyxClient.ts` is the only file that touches the Telnyx SDK. Call-quality reports to Telnyx are turned off. Closing the tab hangs up on most browsers; iOS Safari doesn't always run that, so press Hang up there.
+  - If the connection drops during a call (say, switching from Wi-Fi to mobile data), the page shows "Reconnecting…" and the SDK tries to carry the call over.
+  - The page logs in to Telnyx on the first Call press and logs in again after 20 hours, before the 24-hour token runs out.
 - **Token function** (`functions/api/token.ts` → `src/server/`): verifies the Cloudflare Access JWT on every request. This is defence in depth on top of the Access policy. It then mints a Telnyx WebRTC login token, which lasts 24 hours. The Telnyx API key never reaches the browser.
-- **Security headers** (`public/_headers`): a strict CSP and other headers. Later steps will widen `connect-src` and `media-src` for Telnyx.
+- **Security headers** (`public/_headers`): a strict CSP that allows connections only to this site and Telnyx (`wss://rtc.telnyx.com`), plus other headers. Only this site may use the microphone.
 
 ## Setup (one-off)
 
@@ -39,6 +43,16 @@ Telnyx WebRTC ──► phone network ──► landline
    | `CF_ACCESS_TEAM_DOMAIN` | e.g. `yourteam.cloudflareaccess.com` |
    | `CF_ACCESS_AUD` | Access application AUD tag |
    | `ALLOWED_EMAILS` | Comma-separated emails allowed to call |
+   | `TELNYX_CALLER_NUMBER` | Optional. Your Telnyx number in `+E.164` form (e.g. `+6531234567`), shown as caller ID. Spaces and dashes are fine. If it's set but isn't a valid number, `/api/token` refuses to work until it's fixed, so a typo can't send calls with the wrong caller ID. |
+
+## Making a call
+
+1. Open the site and sign in with Cloudflare Access.
+2. Type or tap the number with its country code, e.g. `+81 3 1234 5678`. `00` works in place of `+`. Numbers without a country code are refused rather than guessed.
+3. Press **Call** and allow the microphone when the browser asks. On a phone, the page must stay open during the call.
+4. During the call, the keypad sends tones (for menus like "press 1"), and **Mute** and **Hang up** appear.
+
+If a call to a country fails with "Calls to this country aren't allowed", add the country to the Outbound Voice Profile in Telnyx.
 
 Never commit keys. `.dev.vars*` and `.env*` files are git-ignored (the `.example` files are templates with no values).
 
@@ -57,11 +71,12 @@ To run the token function locally, copy `.dev.vars.example` to `.dev.vars`, fill
 - `/api/token` accepts only `POST`. It requires a valid, unexpired Cloudflare Access JWT signed by your team's keys, with the right audience and an allowlisted email. It fails closed if the keys can't be fetched.
 - Responses are `Cache-Control: no-store`. Error responses are generic. Logs never contain the API key, the Access JWT or the Telnyx token.
 - CI runs type-checks, tests, a build, `npm audit`, a gitleaks secret scan and CodeQL.
+- The Telnyx SDK is pinned to an exact version. `npm audit` reports a moderate advisory in the `uuid` copies it depends on (GHSA-w5hq-g745-h8pq). It affects only `v3`/`v5`/`v6` with a caller-supplied buffer, which the SDK doesn't use, and its shipped bundle includes its own copy, so it isn't exploitable here. It clears when Telnyx updates.
 
 ## Roadmap
 
 1. ~~Scaffold, CI, security headers~~
 2. ~~Token function~~
-3. Dial pad and first outbound call
-4. In-call keypad, mute, contacts, history, installable PWA, call-length limit
+3. ~~Dial pad and first outbound call~~ (with in-call keypad and mute)
+4. Contacts, history, installable PWA, call-length limit
 5. Incoming calls on your number (bonus)

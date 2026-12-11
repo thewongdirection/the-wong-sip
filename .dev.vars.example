@@ -12,3 +12,6 @@ CF_ACCESS_TEAM_DOMAIN=
 CF_ACCESS_AUD=
 # Comma-separated email addresses allowed to get a calling token.
 ALLOWED_EMAILS=
+
+# Optional: caller ID for outbound calls, your Telnyx number in +E.164 form, e.g. +6531234567.
+TELNYX_CALLER_NUMBER=
