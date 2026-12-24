@@ -1,5 +1,5 @@
 import type { TokenResult } from '../src/web/connection';
-import { Phone, TOKEN_MAX_AGE_MS, type PhoneView, type RtcCall, type RtcClient } from '../src/web/phone';
+import { LIMIT_WARNING_MS, MAX_CALL_MS, Phone, TOKEN_MAX_AGE_MS, type PhoneView, type RtcCall, type RtcClient } from '../src/web/phone';
 
 class FakeCall implements RtcCall {
   hangup = vi.fn();
@@ -361,6 +361,87 @@ describe('Phone', () => {
     s.phone.sendDigit('x');
     s.phone.sendDigit('12');
     expect(call.dtmf.mock.calls).toEqual([['#']]);
+  });
+
+  describe('call-length limit', () => {
+    const WARNING_AT = MAX_CALL_MS - LIMIT_WARNING_MS;
+
+    async function answered() {
+      vi.useFakeTimers();
+      const s = setup();
+      const { client, call } = await dialled(s);
+      client.update(call, 'active');
+      return { s, client, call };
+    }
+
+    /** Moves the clock on, then lets one limit check run, as after a device wakes from sleep. */
+    async function pass(s: Setup, ms: number) {
+      s.clock.now += ms;
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+
+    it('warns shortly before the limit, then hangs up at it', async () => {
+      const { s, call } = await answered();
+      await pass(s, WARNING_AT - 1);
+      expect(s.phone.current.message).toBe('Connected.');
+      await pass(s, 1);
+      expect(s.phone.current).toMatchObject({ phase: 'active', isError: false });
+      expect(s.phone.current.message).toContain('will end soon');
+
+      await pass(s, LIMIT_WARNING_MS - 1);
+      expect(call.hangup).not.toHaveBeenCalled();
+      await pass(s, 1);
+      expect(s.phone.current).toMatchObject({ phase: 'idle', isError: false });
+      expect(s.phone.current.message).toContain('60-minute limit');
+      expect(call.hangup).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('shows the warning once, without redrawing the page every second', async () => {
+      const { s } = await answered();
+      await pass(s, WARNING_AT);
+      const drawn = s.views.length;
+      await pass(s, 1000);
+      expect(s.views).toHaveLength(drawn);
+    });
+
+    it('still applies while reconnecting, and shows the warning after it', async () => {
+      const { s, client, call } = await answered();
+      client.emit('telnyx.socket.close');
+      await pass(s, WARNING_AT);
+      expect(s.phone.current.message).toBe('Reconnecting…');
+      client.emit('telnyx.ready');
+      expect(s.phone.current.message).toContain('will end soon');
+      client.emit('telnyx.socket.close');
+      await pass(s, LIMIT_WARNING_MS);
+      expect(s.phone.current.phase).toBe('idle');
+      expect(call.hangup).toHaveBeenCalledOnce();
+    });
+
+    it('is not restarted by hold and resume', async () => {
+      const { s, client, call } = await answered();
+      await pass(s, WARNING_AT);
+      client.update(call, 'held');
+      client.update(call, 'active');
+      await pass(s, LIMIT_WARNING_MS);
+      expect(s.phone.current.phase).toBe('idle');
+    });
+
+    it('starts afresh for each call and leaves no timer behind', async () => {
+      const { s, client, call } = await answered();
+      await pass(s, WARNING_AT);
+      client.update(call, 'hangup');
+      expect(vi.getTimerCount()).toBe(0);
+
+      const next = await dialled(s);
+      await pass(s, MAX_CALL_MS); // ringing time doesn't count
+      expect(s.phone.current.phase).toBe('calling');
+      next.client.update(next.call, 'active');
+      await pass(s, WARNING_AT - 1);
+      expect(s.phone.current.message).toBe('Connected.');
+      s.phone.hangup();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   it('reports a call that cannot be started', async () => {

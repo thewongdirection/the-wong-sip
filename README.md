@@ -21,6 +21,7 @@ Telnyx WebRTC ──► phone network ──► landline
   - `phone.ts` holds the calling logic (log in, one call at a time, mute, keypad tones) behind a small interface, so it is unit-tested without a browser.
   - `telnyxClient.ts` is the only file that touches the Telnyx SDK. Call-quality reports to Telnyx are turned off. Closing the tab hangs up on most browsers; iOS Safari doesn't always run that, so press Hang up there.
   - If the connection drops during a call (say, switching from Wi-Fi to mobile data), the page shows "Reconnecting…" and the SDK tries to carry the call over.
+  - Answered calls are hung up after 60 minutes, with a warning on the page 2 minutes before. The page does this itself, so it only works while the page is running; keep the daily spend limit in Telnyx as the backstop. To change the limit, edit `MAX_CALL_MS` in `phone.ts`.
   - The page logs in to Telnyx on the first Call press and logs in again after 20 hours, before the 24-hour token runs out.
 - **Token function** (`functions/api/token.ts` → `src/server/`): verifies the Cloudflare Access JWT on every request. This is defence in depth on top of the Access policy. It then mints a Telnyx WebRTC login token, which lasts 24 hours. The Telnyx API key never reaches the browser.
 - **Security headers** (`public/_headers`): a strict CSP that allows connections only to this site and Telnyx (`wss://rtc.telnyx.com`), plus other headers. Only this site may use the microphone.
@@ -78,5 +79,5 @@ To run the token function locally, copy `.dev.vars.example` to `.dev.vars`, fill
 1. ~~Scaffold, CI, security headers~~
 2. ~~Token function~~
 3. ~~Dial pad and first outbound call~~ (with in-call keypad and mute)
-4. Contacts, history, installable PWA, call-length limit
+4. ~~Call-length limit~~, contacts, history, installable PWA
 5. Incoming calls on your number (bonus)

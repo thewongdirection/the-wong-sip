@@ -61,6 +61,14 @@ export interface PhoneDeps {
 
 /** Telnyx login tokens last 24 hours; renew well before that. */
 export const TOKEN_MAX_AGE_MS = 20 * 60 * 60 * 1000;
+
+/** Answered calls are hung up after this long, so a forgotten call can't run up a bill. */
+export const MAX_CALL_MS = 60 * 60 * 1000;
+/** How long before the limit the page starts warning about it. */
+export const LIMIT_WARNING_MS = 2 * 60 * 1000;
+const LIMIT_CHECK_INTERVAL_MS = 1000;
+const LIMIT_TEXT = `${MAX_CALL_MS / 60_000}-minute limit`;
+
 const DEFAULT_READY_TIMEOUT_MS = 15_000;
 const DTMF_DIGIT = /^[0-9*#]$/;
 
@@ -78,6 +86,8 @@ const MESSAGES = {
   connected: 'Connected.',
   ringing: 'Ringing…',
   reconnecting: 'Reconnecting…',
+  limitNear: `This call will end soon: it is close to the ${LIMIT_TEXT}.`,
+  limitReached: `Call ended: it reached the ${LIMIT_TEXT}.`,
   loginRefused: 'Telnyx refused the login. Reload the page and try again.',
   unreachable: 'Could not reach Telnyx. Check your connection and try again.',
   noResponse: 'Telnyx did not respond. Check your connection and try again.',
@@ -105,6 +115,8 @@ export class Phone {
   private call: RtcCall | undefined;
   /** Bumped on every dial and hang-up, so a slow login can't revive a cancelled dial. */
   private attempt = 0;
+  /** Runs only while a call is answered. */
+  private limitTimer: ReturnType<typeof setInterval> | undefined;
   private readonly now: () => number;
 
   constructor(private readonly deps: PhoneDeps) {
@@ -261,9 +273,26 @@ export class Phone {
       this.update({ ...IDLE, message: describeHangup(event.call.cause) });
     } else if (phase === 'active' && this.view.phase !== 'active') {
       this.update({ ...this.view, phase, message: MESSAGES.connected, answeredAt: this.now() });
+      this.limitTimer = setInterval(() => this.checkCallLimit(), LIMIT_CHECK_INTERVAL_MS);
     } else if (phase === 'ringing' && this.view.phase !== 'ringing') {
       this.update({ ...this.view, phase, message: MESSAGES.ringing });
     }
+  }
+
+  /**
+   * Warns near the call-length limit and hangs up at it. Compares clock times
+   * on every tick because a single long timer pauses while the device sleeps.
+   */
+  private checkCallLimit(): void {
+    const elapsed = this.callElapsedMs();
+    if (elapsed >= MAX_CALL_MS) this.endCall(MESSAGES.limitReached);
+    else if (this.view.message === MESSAGES.connected && this.phaseMessage() !== MESSAGES.connected) {
+      this.update({ ...this.view, message: this.phaseMessage() });
+    }
+  }
+
+  private callElapsedMs(): number {
+    return this.view.answeredAt === undefined ? 0 : this.now() - this.view.answeredAt;
   }
 
   /**
@@ -299,7 +328,9 @@ export class Phone {
   }
 
   private phaseMessage(): string {
-    if (this.view.phase === 'active') return MESSAGES.connected;
+    if (this.view.phase === 'active') {
+      return this.callElapsedMs() >= MAX_CALL_MS - LIMIT_WARNING_MS ? MESSAGES.limitNear : MESSAGES.connected;
+    }
     if (this.view.phase === 'ringing') return MESSAGES.ringing;
     return `Calling ${this.view.number ?? ''}…`;
   }
@@ -325,6 +356,10 @@ export class Phone {
 
   private update(view: PhoneView): void {
     this.view = view;
+    if (view.phase !== 'active') {
+      clearInterval(this.limitTimer);
+      this.limitTimer = undefined;
+    }
     this.deps.onChange(view);
   }
 }
