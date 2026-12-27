@@ -1,4 +1,5 @@
 import type { TokenResult } from '../src/web/connection';
+import type { HangupInfo } from '../src/web/callStatus';
 import { LIMIT_WARNING_MS, MAX_CALL_MS, Phone, TOKEN_MAX_AGE_MS, type PhoneView, type RtcCall, type RtcClient } from '../src/web/phone';
 
 class FakeCall implements RtcCall {
@@ -35,8 +36,8 @@ class FakeClient implements RtcClient {
     this.calls.push(call);
     return call;
   }
-  update(call: FakeCall, state: string, cause?: string) {
-    this.emit('telnyx.notification', { type: 'callUpdate', call: { id: call.id, state, cause } });
+  update(call: FakeCall, state: string, cause?: string, sip: Omit<HangupInfo, 'cause'> = {}) {
+    this.emit('telnyx.notification', { type: 'callUpdate', call: { id: call.id, state, cause, ...sip } });
   }
 }
 
@@ -123,6 +124,17 @@ describe('Phone', () => {
     const s = setup();
     const { client } = await dialled(s);
     expect(client.newCallOptions[0]).not.toHaveProperty('callerNumber');
+  });
+
+  it('explains a Singapore call that Telnyx cannot route, and is ready to dial again', async () => {
+    const s = setup({ token: { ok: true, token: 'fake.login.token', callerNumber: '+6591234567' } });
+    await s.phone.dial('+65 6123 4567');
+    const client = clientAt(s, 0);
+    client.update(client.calls[0]!, 'hangup', 'NORMAL_TEMPORARY_FAILURE', { sipCode: 503, sipReason: 'No Routes Found' });
+    expect(s.phone.current.phase).toBe('idle');
+    expect(s.phone.current.message).toContain('Singapore blocks calls');
+    await s.phone.dial('+81 3 1234 5678');
+    expect(client.calls).toHaveLength(2);
   });
 
   it('ignores updates for other calls and unknown states', async () => {
