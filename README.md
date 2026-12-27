@@ -26,25 +26,20 @@ Telnyx WebRTC ──► phone network ──► landline
 - **Token function** (`functions/api/token.ts` → `src/server/`): verifies the Cloudflare Access JWT on every request. This is defence in depth on top of the Access policy. It then mints a Telnyx WebRTC login token, which lasts 24 hours. The Telnyx API key never reaches the browser.
 - **Security headers** (`public/_headers`): a strict CSP that allows connections only to this site and Telnyx (`wss://rtc.telnyx.com`), plus other headers. Only this site may use the microphone.
 
-## Setup (one-off)
+## Setup
 
-1. **Telnyx**: create an account and top up a small balance. Then:
-   - buy a number (it's your caller ID);
-   - create a **SIP Credential Connection** and assign the number to it;
-   - create one **Telephony Credential** on that connection and note its ID;
-   - in the connection's **Outbound Voice Profile**, allow only the countries you call and set a daily spend limit.
-2. **Cloudflare Pages**: create a project from this repo, with build command `npm run build` and output directory `dist`.
-3. **Cloudflare Access** (Zero Trust): add a self-hosted application covering the Pages domain and its preview subdomains (`*.<project>.pages.dev`), with a policy allowing only your email. Note the team domain (`<team>.cloudflareaccess.com`) and the application's **AUD tag**.
-4. **Environment variables** in the Pages project settings, for the **Production** environment only. Leave Preview empty, so preview deployments (`*.pages.dev` branch addresses) can't mint calling tokens. Set the API key as an encrypted secret:
+Follow the [setup guide](docs/setup.md). In short, you need:
 
-   | Name | What |
-   |------|------|
-   | `TELNYX_API_KEY` | Telnyx API key (**secret**) |
-   | `TELNYX_CREDENTIAL_ID` | Telephony credential ID |
-   | `CF_ACCESS_TEAM_DOMAIN` | e.g. `yourteam.cloudflareaccess.com` |
-   | `CF_ACCESS_AUD` | Access application AUD tag |
-   | `ALLOWED_EMAILS` | Comma-separated emails allowed to call |
-   | `TELNYX_CALLER_NUMBER` | Optional. Your Telnyx number in `+E.164` form (e.g. `+6531234567`), shown as caller ID. Spaces and dashes are fine. If it's set but isn't a valid number, `/api/token` refuses to work until it's fixed, so a typo can't send calls with the wrong caller ID. |
+1. A Telnyx account that can call other numbers, with a SIP connection, a Telephony Credential, an API key and a caller ID.
+2. A Cloudflare **Pages** project built from this repo (`npm run build`, output `dist`).
+3. Cloudflare Access in front of it, allowing only your email.
+4. Six settings in the Pages project, for **Production** only. `TELNYX_API_KEY` is the only API key, and it must never be committed.
+
+## Documentation
+
+- [Setup guide](docs/setup.md): accounts, keys, every setting and how to check it works
+- [How it works](docs/architecture.md): what happens during a call, the checks and the code map
+- [Running and troubleshooting](docs/operations.md): common changes, replacing keys, errors and known limits
 
 ## Making a call
 
