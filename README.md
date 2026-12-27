@@ -53,7 +53,13 @@ Telnyx WebRTC ──► phone network ──► landline
 3. Press **Call** and allow the microphone when the browser asks. On a phone, the page must stay open during the call.
 4. During the call, the keypad sends tones (for menus like "press 1"), and **Mute** and **Hang up** appear.
 
-If a call to a country fails with "Calls to this country aren't allowed", add the country to the Outbound Voice Profile in Telnyx.
+### When a call fails
+
+The page explains the failure and shows Telnyx's code in brackets, which you can look up in [Telnyx's list](https://support.telnyx.com/en/articles/4409457-telnyx-sip-response-codes) or give to their support.
+
+- **Country not allowed (403 D13):** add the country to the Outbound Voice Profile in Telnyx.
+- **Only verified numbers (403 D60):** Telnyx trial accounts can only call your own verified number.
+- **No route (503):** usually the caller ID. Singapore blocks calls from overseas services that show a +65 number, so a verified Singapore mobile can't be used to call Singapore numbers.
 
 Never commit keys. `.dev.vars*` and `.env*` files are git-ignored (the `.example` files are templates with no values).
 

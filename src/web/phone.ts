@@ -6,7 +6,7 @@
  * interfaces below, so this file can be tested without a browser.
  */
 import { normalizePhoneNumber } from '../shared/e164';
-import { describeHangup, phaseForState, type CallPhase } from './callStatus';
+import { describeHangup, phaseForState, type CallPhase, type HangupInfo } from './callStatus';
 import type { TokenResult } from './connection';
 
 export interface RtcCall {
@@ -19,7 +19,7 @@ export interface RtcCall {
 
 export interface RtcNotification {
   type: string;
-  call?: { id?: string; state?: string; cause?: string };
+  call?: { id?: string; state?: string } & HangupInfo;
 }
 
 /** The parts of the SDK's `telnyx.error` event this file reads. */
@@ -270,7 +270,8 @@ export class Phone {
     if (phase === 'ended') {
       // The call is already over at Telnyx; nothing to hang up.
       this.call = undefined;
-      this.update({ ...IDLE, message: describeHangup(event.call.cause) });
+      const numbers = { from: this.session?.callerNumber, to: this.view.number };
+      this.update({ ...IDLE, message: describeHangup(event.call, numbers) });
     } else if (phase === 'active' && this.view.phase !== 'active') {
       this.update({ ...this.view, phase, message: MESSAGES.connected, answeredAt: this.now() });
       this.limitTimer = setInterval(() => this.checkCallLimit(), LIMIT_CHECK_INTERVAL_MS);
