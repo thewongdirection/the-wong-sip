@@ -45,7 +45,7 @@ Telnyx sends a status and often its own code. [Its full list is here](https://su
 
 | Code | Meaning | Fix |
 |------|---------|-----|
-| 503 No Routes Found | Telnyx can't route the call, often because of the caller ID | For Singapore to Singapore, use your mobile. Otherwise ask Telnyx support. |
+| 503 No Routes Found | Telnyx can't route the call, often because of the caller ID | Calling a Singapore number? See [Calling Singapore numbers](#calling-singapore-numbers). Otherwise ask Telnyx support. |
 | 403 D13 | Country not allowed | Tick it in the outbound voice profile |
 | 403 D35 or D51 | Caller ID not accepted or not verified | Check the number in Telnyx and `TELNYX_CALLER_NUMBER` |
 | 403 D39 | Daily international spend limit reached | Wait, or review the limit |
@@ -73,7 +73,46 @@ Hang up while you investigate. A connected call costs money even when it's silen
 - Outbound calls only. The number can't receive calls in the app.
 - On a phone, the page must stay open during a call. On an iPhone, press **Hang up** before closing it.
 - No emergency calls. Use a normal phone.
-- A Singapore caller ID that isn't from Telnyx can't call Singapore.
+- A Singapore (+65) caller ID can't be used to call Singapore numbers from this app. See [Calling Singapore numbers](#calling-singapore-numbers).
+
+### Calling Singapore numbers
+
+Calls to Singapore (+65) numbers fail when the caller ID is itself a Singapore
+number. This is a Singapore anti-scam rule, not a fault in this app or in Telnyx,
+and it has been confirmed in testing (503 No Routes Found).
+
+**Why.** The app places calls through Telnyx, which carries them into Singapore
+over international routes. Under IMDA's anti-spoofing measures, Singapore's telcos
+block incoming *international* calls that present a local Singapore caller ID
+(the `+65 3/6/8/9` prefixes), because that is exactly how scam calls spoof local
+numbers. A verified Singapore mobile used as caller ID looks like precisely that —
+an overseas call presenting a `+65` number — so it is filtered before it reaches
+the person you are calling.
+
+**Changing which Singapore number you verify does not help.** The filter targets
+*any* Singapore caller ID arriving on an international call, not one specific
+number. Verifying a different `+65` number lands in the same place.
+
+**Options:**
+
+- **Call Singapore numbers with a non-Singapore caller ID.** Set
+  `TELNYX_CALLER_NUMBER` to a number you own or have verified in another country
+  (for example a Telnyx US `+1` number), then redeploy. The call arrives as an
+  ordinary international call and is not caught by the filter. Trade-off: the
+  person sees a foreign number, not a local Singapore one.
+- **A Singapore caller ID needs genuine in-country origination.** To present a
+  `+65` number that Singapore networks accept, the call generally has to originate
+  inside Singapore's network — a real Singapore telephony service with origination
+  rights, not a caller ID verified on top of an overseas provider. Whether Telnyx
+  can offer a compliant Singapore number for outbound calls depends on Singapore's
+  licensing rules; ask Telnyx. A Telnyx-owned `+65` number is not guaranteed to
+  pass the filter if the call still originates overseas.
+- **This only affects Singapore.** Calls to other countries (for example the US,
+  Canada and Japan) work with the Singapore caller ID; only Singapore filters
+  local-looking international calls this way.
+
+Background: [IMDA anti-scam measures](https://www.imda.gov.sg/how-we-can-help/anti-scam-measures),
+[MDDI on curbing scam calls spoofing +65 numbers](https://www.mddi.gov.sg/newsroom/mci-response-pq-curbing-scam-calls-65-numbers/).
 
 ## What has been tested
 
