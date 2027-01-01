@@ -49,6 +49,8 @@ Access already blocks strangers before they reach the function. The function che
 | `src/web/main.ts` | Connects the page's buttons to the phone logic |
 | `src/web/phone.ts` | The call logic: login, one call at a time, mute, keypad tones, call limit. Tested without a browser. |
 | `src/web/telnyxClient.ts` | The only file that uses the Telnyx SDK |
+| `src/web/waveforms.ts` | Draws the in-call waveforms |
+| `src/web/audioLevel.ts` | Measures how loud each side is. Audio is only measured in the page, never recorded or sent. |
 | `src/web/callStatus.ts` | Turns Telnyx states and errors into messages |
 | `src/web/connection.ts` | Calls `/api/token` and explains failures |
 | `src/server/tokenHandler.ts` | Runs the checks above |

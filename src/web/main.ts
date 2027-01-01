@@ -3,6 +3,7 @@ import { formatDuration } from './callStatus';
 import { requestToken } from './connection';
 import { Phone, type PhoneView } from './phone';
 import { createTelnyxClient } from './telnyxClient';
+import { CallWaveforms } from './waveforms';
 
 const REMOTE_AUDIO_ID = 'remote-audio';
 
@@ -38,6 +39,8 @@ function render(view: PhoneView): void {
   muteButton.setAttribute('aria-pressed', String(view.muted));
   hangupButton.textContent = view.phase === 'connecting' ? 'Cancel' : 'Hang up';
   renderTimer(view);
+  if (view.phase === 'active') waveforms.start();
+  else waveforms.stop();
   moveFocus(idle);
 }
 
@@ -73,12 +76,22 @@ const phone = new Phone({
   onChange: render,
 });
 
+const waveforms = new CallWaveforms(
+  {
+    panel: element('#waveforms'),
+    local: element<HTMLCanvasElement>('#local-waveform'),
+    remote: element<HTMLCanvasElement>('#remote-waveform'),
+  },
+  () => phone.audio,
+);
+
 function addToNumber(text: string): void {
   numberInput.value += text;
 }
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
+  waveforms.prepare();
   void phone.dial(numberInput.value);
 });
 

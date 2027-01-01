@@ -40,6 +40,12 @@
       </form>
       <p id="status" role="status" aria-live="polite">Ready.</p>
       <p id="timer" class="timer" aria-live="off"></p>
+      <div id="waveforms" class="waveforms" hidden>
+        <span>You</span>
+        <canvas id="local-waveform" aria-hidden="true"></canvas>
+        <span>Them</span>
+        <canvas id="remote-waveform" class="remote" aria-hidden="true"></canvas>
+      </div>
       <audio id="remote-audio" autoplay></audio>
     </main>
     <script type="module" src="/src/web/main.ts"></script>

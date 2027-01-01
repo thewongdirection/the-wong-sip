@@ -1,6 +1,6 @@
 /** Adapts the Telnyx WebRTC SDK to the small RtcClient interface Phone uses. */
 import { TelnyxRTC } from '@telnyx/webrtc';
-import type { RtcClient } from './phone';
+import type { RtcCall, RtcClient } from './phone';
 
 export function createTelnyxClient(loginToken: string, remoteAudioId: string): RtcClient {
   const client = new TelnyxRTC({
@@ -16,6 +16,29 @@ export function createTelnyxClient(loginToken: string, remoteAudioId: string): R
     on: (event, handler) => client.on(event, handler),
     connect: () => client.connect(),
     disconnect: () => client.disconnect(),
-    newCall: (options) => client.newCall(options),
+    newCall: (options) => followCall(client, client.newCall(options)),
+  };
+}
+
+/**
+ * After a dropped connection the SDK carries a call over by replacing its call
+ * object with a new one under the same id. This always acts on the current one;
+ * otherwise Mute would silence the dead call while the other side still hears you.
+ */
+function followCall(client: TelnyxRTC, original: ReturnType<TelnyxRTC['newCall']>): RtcCall {
+  const { id } = original;
+  const current = () => client.calls[id] ?? original;
+  return {
+    id,
+    get localStream() {
+      return current().localStream;
+    },
+    get remoteStream() {
+      return current().remoteStream;
+    },
+    hangup: () => current().hangup(),
+    dtmf: (digit) => current().dtmf(digit),
+    muteAudio: () => current().muteAudio(),
+    unmuteAudio: () => current().unmuteAudio(),
   };
 }

@@ -46,7 +46,7 @@ Follow the [setup guide](docs/setup.md). In short, you need:
 1. Open the site and sign in with Cloudflare Access.
 2. Type or tap the number with its country code, e.g. `+81 3 1234 5678`. `00` works in place of `+`. Numbers without a country code are refused rather than guessed.
 3. Press **Call** and allow the microphone when the browser asks. On a phone, the page must stay open during the call.
-4. During the call, the keypad sends tones (for menus like "press 1"), and **Mute** and **Hang up** appear.
+4. During the call, the keypad sends tones (for menus like "press 1"), and **Mute** and **Hang up** appear. Two moving waveforms show the sound from your microphone (**You**) and from the other side (**Them**). A flat line means silence, for example while you are muted.
 
 ### When a call fails
 

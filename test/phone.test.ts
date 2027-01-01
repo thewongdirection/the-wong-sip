@@ -456,6 +456,17 @@ describe('Phone', () => {
     });
   });
 
+  it('offers the call audio for display only while there is a call', async () => {
+    const s = setup();
+    expect(s.phone.audio).toEqual({ local: undefined, remote: undefined });
+    const { call } = await dialled(s);
+    const local = {} as MediaStream;
+    Object.assign(call, { localStream: local });
+    expect(s.phone.audio.local).toBe(local);
+    s.phone.hangup();
+    expect(s.phone.audio.local).toBeUndefined();
+  });
+
   it('reports a call that cannot be started', async () => {
     const s = setup({ autoReady: false });
     const dialing = s.phone.dial('+81312345678');

@@ -11,6 +11,10 @@ import type { TokenResult } from './connection';
 
 export interface RtcCall {
   readonly id: string;
+  /** Your microphone, once it is open. */
+  readonly localStream?: MediaStream;
+  /** The other side's audio, once it arrives. */
+  readonly remoteStream?: MediaStream;
   hangup(): unknown;
   dtmf(digit: string): void;
   muteAudio(): void;
@@ -130,6 +134,11 @@ export class Phone {
   /** True while a call is being set up or is in progress. */
   get busy(): boolean {
     return this.view.phase !== 'idle';
+  }
+
+  /** The current call's audio, for display only. */
+  get audio(): { local?: MediaStream; remote?: MediaStream } {
+    return { local: this.call?.localStream, remote: this.call?.remoteStream };
   }
 
   async dial(input: string): Promise<void> {
