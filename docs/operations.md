@@ -39,6 +39,15 @@ If a key was ever committed, deleting the commit isn't enough. Replace the key.
 | The sign-in check is unavailable… | 503 | `CF_ACCESS_TEAM_DOMAIN`, then try again in a minute |
 | Microphone access was blocked… | – | Allow the microphone for the site in the browser |
 
+### Live translation
+
+| The page says | Check |
+|---------------|-------|
+| Translation isn’t set up… | `GEMINI_API_KEY` is in **Production** and you redeployed |
+| Gemini did not start the translation… | The key is valid, and its project has billing and quota |
+| The connection to the translator was lost. | Turn that side off and on again to retry |
+| They can’t hear you… | Turn off **Translate my voice** to speak directly |
+
 ### When Telnyx ends the call
 
 Telnyx sends a status and often its own code. [Its full list is here](https://support.telnyx.com/en/articles/4409457-telnyx-sip-response-codes).
@@ -72,6 +81,7 @@ Hang up while you investigate. A connected call costs money even when it's silen
 - No ringing sound. Expect silence for up to 30 seconds or so before a call connects.
 - Outbound calls only. The number can't receive calls in the app.
 - On a phone, the page must stay open during a call. On an iPhone, press **Hang up** before closing it.
+- Translation is a few seconds behind, and can get names and numbers wrong. Confirm anything important.
 - No emergency calls. Use a normal phone.
 - A Singapore (+65) caller ID can't be used to call Singapore numbers from this app. See [Calling Singapore numbers](#calling-singapore-numbers).
 
@@ -125,4 +135,5 @@ As of 27 December 2026, on a computer using Chrome:
 | Calling a Japanese landline and hearing it, with a verified Singapore mobile as caller ID | Works |
 | Calling Singapore with that caller ID | Blocked (503) |
 | The other person hearing you | Not confirmed yet |
+| Live translation with the real Gemini service | Not confirmed yet |
 | Keypad tones, and calls from a phone or tablet | Not confirmed yet |

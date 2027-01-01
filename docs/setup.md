@@ -15,7 +15,7 @@ Costs and account rules below were checked in December 2026. Confirm them with t
 
 ## Settings at a glance
 
-The app reads six settings. All of them go in the Cloudflare Pages project, for **Production** only (step 7).
+The app reads seven settings. All of them go in the Cloudflare Pages project, for **Production** only (step 7).
 
 | Name | Required | Sensitive? | What it is | Where it comes from |
 |------|----------|------------|------------|---------------------|
@@ -25,8 +25,9 @@ The app reads six settings. All of them go in the Cloudflare Pages project, for 
 | `CF_ACCESS_TEAM_DOMAIN` | Yes | No | Your Zero Trust domain, such as `yourteam.cloudflareaccess.com` | Zero Trust → Settings (step 6) |
 | `CF_ACCESS_AUD` | Yes | No | Identifies the Access application. 64 hex characters. | The Access application's AUD tag (step 6) |
 | `ALLOWED_EMAILS` | Yes | Personal | Comma-separated emails allowed to call | You choose |
+| `GEMINI_API_KEY` | No | **Yes, a real secret** | Turns on live translation | Google AI Studio (step 9) |
 
-`TELNYX_API_KEY` is the only API key the app needs. Never put it in the code, a commit, an issue or a chat. The repo is public, so keep the other values out of it too.
+`TELNYX_API_KEY` and `GEMINI_API_KEY` are secrets. Never put them in the code, a commit, an issue or a chat. The repo is public, so keep the other values out of it too.
 
 ## 1. Telnyx account level
 
@@ -138,6 +139,15 @@ The page is public until step 6 is done, but no one can call from it: without it
 
    `200` means sign-in, the API key and the credential all work. For anything else, see [Troubleshooting](operations.md#troubleshooting). Don't print the response body, because it contains a login token.
 3. Make a short call to a line that plays a recording, and hang up before you reach a person. Calls use your Telnyx credit.
+
+## 9. Live translation (optional)
+
+Calls work without this.
+
+1. In [Google AI Studio](https://aistudio.google.com), create an API key in a project with **billing turned on**. On the free tier, Google uses what you send to improve its products, and that would include your calls.
+2. Set a budget alert on the project. Translation costs about US$0.04 a minute for each side you translate, on top of the call.
+3. Add the key as `GEMINI_API_KEY` in the Pages project, for **Production** only, then redeploy.
+4. Turn on **Translate their voice**, call a line that plays a recording, and check that captions appear.
 
 ## Local development
 

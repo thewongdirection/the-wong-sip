@@ -7,6 +7,7 @@ class FakeCall implements RtcCall {
   dtmf = vi.fn();
   muteAudio = vi.fn();
   unmuteAudio = vi.fn();
+  setOutgoingTrack = vi.fn();
   constructor(readonly id: string) {}
 }
 

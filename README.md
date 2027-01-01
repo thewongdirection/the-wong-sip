@@ -24,7 +24,7 @@ Telnyx WebRTC ──► phone network ──► landline
   - Answered calls are hung up after 60 minutes, with a warning on the page 2 minutes before. The page does this itself, so it only works while the page is running; keep the daily spend limit in Telnyx as the backstop. To change the limit, edit `MAX_CALL_MS` in `phone.ts`.
   - The page logs in to Telnyx on the first Call press and logs in again after 20 hours, before the 24-hour token runs out.
 - **Token function** (`functions/api/token.ts` → `src/server/`): verifies the Cloudflare Access JWT on every request. This is defence in depth on top of the Access policy. It then mints a Telnyx WebRTC login token, which lasts 24 hours. The Telnyx API key never reaches the browser.
-- **Security headers** (`public/_headers`): a strict CSP that allows connections only to this site and Telnyx (`wss://rtc.telnyx.com`), plus other headers. Only this site may use the microphone.
+- **Security headers** (`public/_headers`): a strict CSP that allows connections only to this site and Telnyx (`wss://rtc.telnyx.com`) and, for translation, Gemini (`wss://generativelanguage.googleapis.com`), plus other headers. Only this site may use the microphone.
 
 ## Setup
 
@@ -33,7 +33,7 @@ Follow the [setup guide](docs/setup.md). In short, you need:
 1. A Telnyx account that can call other numbers, with a SIP connection, a Telephony Credential, an API key and a caller ID.
 2. A Cloudflare **Pages** project built from this repo (`npm run build`, output `dist`).
 3. Cloudflare Access in front of it, allowing only your email.
-4. Six settings in the Pages project, for **Production** only. `TELNYX_API_KEY` is the only API key, and it must never be committed.
+4. The settings in the Pages project, for **Production** only. `TELNYX_API_KEY` and the optional `GEMINI_API_KEY` are secrets and must never be committed.
 
 ## Documentation
 
@@ -47,6 +47,15 @@ Follow the [setup guide](docs/setup.md). In short, you need:
 2. Type or tap the number with its country code, e.g. `+81 3 1234 5678`. `00` works in place of `+`. Numbers without a country code are refused rather than guessed.
 3. Press **Call** and allow the microphone when the browser asks. On a phone, the page must stay open during the call.
 4. During the call, the keypad sends tones (for menus like "press 1"), and **Mute** and **Hang up** appear. Two moving waveforms show the sound from your microphone (**You**) and from the other side (**Them**). A flat line means silence, for example while you are muted.
+
+### Live translation
+
+Optional, and needs a [Gemini API key](docs/setup.md#9-live-translation-optional). Under **Live translation** you can turn on either side, before or during a call:
+
+- **Translate my voice:** choose what you speak (or auto-detect) and what they hear. They hear only the translated voice, never your own.
+- **Translate their voice:** choose what they speak (or auto-detect) and the language you want. You hear only the translated voice, or you can keep their own voice and read the translation.
+
+Captions show what each side said and its translation. They stay on the page until the next call and are not saved. Translation runs a few seconds behind, so leave pauses. Translated voices are sent to Google, so tell the other person first.
 
 ### When a call fails
 

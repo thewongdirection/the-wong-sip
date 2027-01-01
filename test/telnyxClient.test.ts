@@ -52,6 +52,33 @@ describe('createTelnyxClient', () => {
     expect(call.remoteStream).toBe(recovered.remoteStream);
   });
 
+  it('swaps what is sent, undoes the SDK putting the microphone back, and restores it on request', () => {
+    const { original, call } = placeCall();
+    const microphone = { kind: 'audio' } as MediaStreamTrack;
+    const translated = { kind: 'audio' } as MediaStreamTrack;
+    call.setOutgoingTrack(translated); // before there is a connection: nothing to do yet
+
+    const sender = {
+      track: microphone as MediaStreamTrack | null,
+      replaceTrack: vi.fn(async (track: MediaStreamTrack | null) => void (sender.track = track)),
+    };
+    Object.assign(original, {
+      localStream: { getAudioTracks: () => [microphone] },
+      peer: { instance: { getTransceivers: () => [{ receiver: { track: { kind: 'audio' } }, sender }] } },
+    });
+    call.setOutgoingTrack(translated);
+    call.setOutgoingTrack(translated);
+    expect(sender.replaceTrack).toHaveBeenCalledOnce();
+
+    sender.track = microphone;
+    call.setOutgoingTrack(translated);
+    expect(sender.track).toBe(translated);
+    call.setOutgoingTrack(null);
+    expect(sender.track).toBeNull();
+    call.setOutgoingTrack(undefined);
+    expect(sender.track).toBe(microphone);
+  });
+
   it('falls back to the original call once the SDK has forgotten it', () => {
     const { original, call } = placeCall();
     delete sdk.calls['call-1'];

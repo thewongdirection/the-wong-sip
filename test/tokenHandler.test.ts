@@ -1,6 +1,7 @@
 import { ACCESS_JWT_HEADER, resetJwksCache } from '../src/server/accessAuth';
 import type { Env } from '../src/server/config';
-import { handleTokenRequest, isSameOrigin } from '../src/server/tokenHandler';
+import { isSameOrigin } from '../src/server/guard';
+import { handleTokenRequest } from '../src/server/tokenHandler';
 import {
   API_KEY,
   AUD,

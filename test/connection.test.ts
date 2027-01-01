@@ -1,4 +1,4 @@
-import { describeTokenResponse, requestToken } from '../src/web/connection';
+import { describeTokenResponse, requestToken, requestTranslationToken } from '../src/web/connection';
 
 const message = (result: ReturnType<typeof describeTokenResponse>) => (result.ok ? '' : result.message);
 
@@ -48,5 +48,34 @@ describe('requestToken', () => {
   it('handles network errors and non-JSON bodies', async () => {
     await expect(requestToken(vi.fn(async () => { throw new Error('offline'); }))).resolves.toMatchObject({ ok: false });
     await expect(requestToken(vi.fn(async () => new Response('<html>', { status: 502 })))).resolves.toMatchObject({ ok: false });
+  });
+});
+
+describe('requestTranslationToken', () => {
+  const PAIR = { source: 'auto', target: 'ja' };
+
+  it('sends the languages and returns the token', async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => Response.json({ token: 'auth_tokens/x' }));
+    await expect(requestTranslationToken(PAIR, fetchFn)).resolves.toEqual({ ok: true, token: 'auth_tokens/x' });
+    expect(fetchFn.mock.calls[0]![0]).toBe('/api/translation-token');
+    expect(JSON.parse(String(fetchFn.mock.calls[0]![1]!.body))).toEqual(PAIR);
+  });
+
+  it.each([
+    [401, false],
+    [403, false],
+    [501, false],
+    [502, true],
+    [503, true],
+    [200, false],
+  ])('explains %i and knows whether to retry (%s)', async (status, retry) => {
+    const result = await requestTranslationToken(PAIR, async () => Response.json({ error: 'secret' }, { status }));
+    expect(result).toMatchObject({ ok: false, retry });
+    expect(JSON.stringify(result)).not.toContain('secret');
+  });
+
+  it('retries after a network error', async () => {
+    const result = await requestTranslationToken(PAIR, async () => { throw new Error('offline'); });
+    expect(result).toMatchObject({ ok: false, retry: true });
   });
 });
