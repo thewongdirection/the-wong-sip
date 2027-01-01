@@ -4,6 +4,7 @@
   --bg: #ffffff;
   --muted: #6e6e73;
   --accent: #0a7c4a;
+  --remote: #1f5fbf;
   --error: #b3261e;
 }
 @media (prefers-color-scheme: dark) {
@@ -12,6 +13,7 @@
     --bg: #111113;
     --muted: #a1a1a6;
     --accent: #4cc38a;
+    --remote: #7fb0f5;
     --error: #f2b8b5;
   }
 }
@@ -73,3 +75,6 @@ button.hangup { background: var(--error); border-color: var(--error); color: var
 button[aria-pressed='true'] { background: var(--muted); color: var(--bg); }
 #status { min-height: 1.5em; text-align: center; }
 .timer { text-align: center; font-variant-numeric: tabular-nums; font-size: 1.2rem; min-height: 1.5em; }
+.waveforms { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.9rem; }
+.waveforms canvas { width: 100%; height: 2.5rem; color: var(--accent); }
+.waveforms canvas.remote { color: var(--remote); }
