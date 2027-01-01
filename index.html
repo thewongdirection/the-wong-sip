@@ -46,6 +46,32 @@
         <span>Them</span>
         <canvas id="remote-waveform" class="remote" aria-hidden="true"></canvas>
       </div>
+      <section id="translation" class="translation" aria-labelledby="translation-title">
+        <h2 id="translation-title">Live translation</h2>
+        <ol id="captions" class="captions" tabindex="0" aria-label="Captions" hidden></ol>
+        <fieldset>
+          <label><input type="checkbox" id="translate-you" autocomplete="off" /> Translate my voice</label>
+          <label for="you-source">I speak</label>
+          <select id="you-source" data-auto-detect autocomplete="off"></select>
+          <label for="you-target">They hear</label>
+          <select id="you-target" autocomplete="off"></select>
+          <p id="you-state" role="status" class="muted"></p>
+        </fieldset>
+        <fieldset>
+          <label><input type="checkbox" id="translate-them" autocomplete="off" /> Translate their voice</label>
+          <label for="them-source">They speak</label>
+          <select id="them-source" data-auto-detect autocomplete="off"></select>
+          <label for="them-target">Translate to</label>
+          <select id="them-target" autocomplete="off"></select>
+          <label for="them-hear">I hear</label>
+          <select id="them-hear" autocomplete="off">
+            <option value="translation">The translated voice</option>
+            <option value="original">Their own voice, translation as text</option>
+          </select>
+          <p id="them-state" role="status" class="muted"></p>
+        </fieldset>
+        <p class="muted">A translated voice is sent to Google. Tell the other person before you translate theirs.</p>
+      </section>
       <audio id="remote-audio" autoplay></audio>
     </main>
     <script type="module" src="/src/web/main.ts"></script>

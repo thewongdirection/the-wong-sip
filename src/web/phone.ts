@@ -19,6 +19,8 @@ export interface RtcCall {
   dtmf(digit: string): void;
   muteAudio(): void;
   unmuteAudio(): void;
+  /** Sends this track instead of the microphone. Null sends nothing; undefined goes back to the microphone. */
+  setOutgoingTrack(track: MediaStreamTrack | null | undefined): void;
 }
 
 export interface RtcNotification {
@@ -136,7 +138,12 @@ export class Phone {
     return this.view.phase !== 'idle';
   }
 
-  /** The current call's audio, for display only. */
+  /** See RtcCall.setOutgoingTrack. The SDK may undo it mid-call, so repeat it regularly. */
+  setOutgoingTrack(track: MediaStreamTrack | null | undefined): void {
+    this.call?.setOutgoingTrack(track);
+  }
+
+  /** The current call's audio, to listen to without changing it. */
   get audio(): { local?: MediaStream; remote?: MediaStream } {
     return { local: this.call?.localStream, remote: this.call?.remoteStream };
   }

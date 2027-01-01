@@ -40,5 +40,18 @@ function followCall(client: TelnyxRTC, original: ReturnType<TelnyxRTC['newCall']
     dtmf: (digit) => current().dtmf(digit),
     muteAudio: () => current().muteAudio(),
     unmuteAudio: () => current().unmuteAudio(),
+    setOutgoingTrack: (track) => {
+      const sender = audioSender(current());
+      const wanted = track === undefined ? current().localStream?.getAudioTracks()[0] : track;
+      if (!sender || wanted === undefined || sender.track === wanted) return;
+      // Fails only if the call is ending; the next repeat tries again.
+      void sender.replaceTrack(wanted).catch(() => undefined);
+    },
   };
+}
+
+/** The SDK's connection isn't in its public types, and doesn't exist until the microphone is open. */
+function audioSender(call: object): RTCRtpSender | undefined {
+  const connection = (call as { peer?: { instance?: RTCPeerConnection } }).peer?.instance;
+  return connection?.getTransceivers().find(({ receiver }) => receiver.track.kind === 'audio')?.sender;
 }

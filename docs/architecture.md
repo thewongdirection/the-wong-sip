@@ -42,6 +42,14 @@ Success is `200` with `{ "token": "…", "callerNumber": "+…" }`. `callerNumbe
 
 Access already blocks strangers before they reach the function. The function checks again so that a mistake in the Access policy doesn't open the phone to everyone.
 
+## Live translation
+
+The page connects straight to Google's Gemini Live Translate, with one connection for each side being translated. It gets a token for each from `POST /api/translation-token`, which makes the same checks as `/api/token`, plus `501` if `GEMINI_API_KEY` isn't set and `400` for an unknown language. Each token opens one session, only for the chosen languages. The API key never leaves the server.
+
+- **Your voice:** the page sends your microphone to Gemini and puts the translated voice on the line in its place. This swap happens as soon as the call is being placed and is checked every 25 ms, because the Telnyx SDK puts the microphone back after a reconnection or a change of microphone. Your own voice could be heard for that long, or up to about a second if the tab is in the background.
+- **Their voice:** the page sends their audio to Gemini, mutes the original and plays the translated voice.
+- **If it fails:** the page reconnects up to three times. After that, the other side hears silence, not your own voice, until you turn translation off. You hear their own voice.
+
 ## Code map
 
 | File | Job |
@@ -51,9 +59,17 @@ Access already blocks strangers before they reach the function. The function che
 | `src/web/telnyxClient.ts` | The only file that uses the Telnyx SDK |
 | `src/web/waveforms.ts` | Draws the in-call waveforms |
 | `src/web/audioLevel.ts` | Measures how loud each side is. Audio is only measured in the page, never recorded or sent. |
+| `src/web/callTranslator.ts` | Decides who hears what during a translated call |
+| `src/web/voiceTranslator.ts` | Translates one side, and reconnects |
+| `src/web/geminiSession.ts` | The only file that knows Gemini's protocol |
+| `src/web/translationAudio.ts`, `pcm.ts`, `public/capture-worklet.js` | Capture, convert and play audio for translation |
+| `src/web/translationPanel.ts`, `captions.ts` | Translation settings and captions |
 | `src/web/callStatus.ts` | Turns Telnyx states and errors into messages |
-| `src/web/connection.ts` | Calls `/api/token` and explains failures |
-| `src/server/tokenHandler.ts` | Runs the checks above |
+| `src/web/connection.ts` | Calls this site's API and explains failures |
+| `src/server/guard.ts` | Checks that requests come from our page and an allowed person |
+| `src/server/tokenHandler.ts`, `translationHandler.ts` | Answer the two API requests |
+| `src/server/gemini.ts` | Asks Gemini for a translation token |
+| `src/shared/translation.ts` | Languages and session settings, used by the page and the server |
 | `src/server/accessAuth.ts` | Verifies the Access JWT |
 | `src/server/telnyx.ts` | Asks Telnyx for the login token |
 | `src/server/config.ts` | Reads and validates the settings |
@@ -67,8 +83,8 @@ Access already blocks strangers before they reach the function. The function che
 - **Destinations:** Telnyx refuses countries not ticked in the outbound voice profile.
 - **Access:** sign-in, then a second check of the email and signature in the function.
 - **Previews:** preview deployments need sign-in and have no settings, so they can't place calls.
-- **Browser:** the content security policy only lets the page connect to itself and Telnyx.
-- **Logs:** they never contain the API key, the Access JWT or the Telnyx token.
+- **Browser:** the content security policy only lets the page connect to itself, Telnyx and Gemini.
+- **Logs:** they never contain the API keys, the Access JWT or any token.
 
 ## Deployment
 

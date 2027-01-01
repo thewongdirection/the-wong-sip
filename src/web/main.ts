@@ -1,17 +1,16 @@
 /** Wires the dial pad page to the Phone controller. */
 import { formatDuration } from './callStatus';
-import { requestToken } from './connection';
+import { CallTranslator } from './callTranslator';
+import { requestToken, requestTranslationToken } from './connection';
+import { element } from './dom';
+import { openTranslationSession } from './geminiSession';
 import { Phone, type PhoneView } from './phone';
 import { createTelnyxClient } from './telnyxClient';
+import { TranslationAudio } from './translationAudio';
+import { TranslationPanel } from './translationPanel';
 import { CallWaveforms } from './waveforms';
 
 const REMOTE_AUDIO_ID = 'remote-audio';
-
-function element<T extends HTMLElement>(selector: string): T {
-  const found = document.querySelector<T>(selector);
-  if (!found) throw new Error(`Missing ${selector} on the page`);
-  return found;
-}
 
 const form = element<HTMLFormElement>('#dialer');
 const numberInput = element<HTMLInputElement>('#number');
@@ -41,6 +40,7 @@ function render(view: PhoneView): void {
   renderTimer(view);
   if (view.phase === 'active') waveforms.start();
   else waveforms.stop();
+  translator.setPhase(view.phase);
   moveFocus(idle);
 }
 
@@ -85,6 +85,24 @@ const waveforms = new CallWaveforms(
   () => phone.audio,
 );
 
+const remoteAudio = element<HTMLAudioElement>(`#${REMOTE_AUDIO_ID}`);
+const translationPanel = new TranslationPanel((settings) => translator.configure(settings));
+const translator = new CallTranslator(
+  {
+    createAudio: (onBlock) => new TranslationAudio(onBlock),
+    getCallAudio: () => phone.audio,
+    setOutgoingTrack: (track) => phone.setOutgoingTrack(track),
+    muteOriginal: (muted) => {
+      remoteAudio.muted = muted;
+    },
+    getToken: (languages) => requestTranslationToken(languages),
+    openSession: openTranslationSession,
+    onText: (speaker, kind, text) => translationPanel.addText(speaker, kind, text),
+    onState: (speaker, state, message) => translationPanel.showState(speaker, state, message),
+  },
+  translationPanel.settings,
+);
+
 function addToNumber(text: string): void {
   numberInput.value += text;
 }
@@ -92,6 +110,8 @@ function addToNumber(text: string): void {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   waveforms.prepare();
+  if (!phone.busy) translationPanel.clearCaptions();
+  translator.prepare();
   void phone.dial(numberInput.value);
 });
 
